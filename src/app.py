@@ -217,7 +217,20 @@ if uploaded_file is not None:
                 )
 
             if generate_clicked:
-                if question.strip():
+                if not question.strip():
+                    question_feedback.warning("Please enter a question.")
+
+                elif not create_vector_store().get(
+                    where={"source_id": source_id},
+                    limit=1,
+                    include=[],
+                )["ids"]:
+                    question_feedback.warning(
+                        "Please process the research paper before "
+                        "generating an answer."
+                    )
+
+                else:
                     with question_col, st.spinner(
                         "Retrieving relevant passages from your research paper..."
                         ):
@@ -377,8 +390,6 @@ if uploaded_file is not None:
 
                     else:
                         st.info("No relevant passages were found.")
-                else:
-                    question_feedback.warning("Please enter a question.")
 
     except Exception as error:  # noqa: BLE001
         error_col.error(str(error))
