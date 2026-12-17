@@ -6,6 +6,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from agent.research_agent import run_research_agent
 from generation.answer_generator import (
     generate_answer,
     validate_answer_citations,
@@ -169,7 +170,7 @@ if uploaded_file is not None:
                     "Please upload a valid PDF containing "
                     "selectable text to get started."
                 )
-            
+
         else:
             error_col = question_col
 
@@ -188,27 +189,54 @@ if uploaded_file is not None:
                 )
                 question_feedback = st.empty()
 
-                retrieval_method = st.radio(
-                    "Retrieval Method",
-                    ["Similarity Search", "MMR", "Hybrid Search"],
+                rag_mode = st.radio(
+                    "RAG Mode",
+                    ["Traditional RAG", "Agentic RAG"],
                     horizontal=False,
                 )
 
-                retrieval_descriptions = {
-                    "Similarity Search": (
-                        "Finds passages that are semantically similar to your question."
-                    ),
-                    "MMR": (
-                        "Balances relevance and diversity to reduce "
-                        "redundant retrieved passages."
-                    ),
-                    "Hybrid Search": (
-                        "Combines semantic and keyword-based retrieval "
-                        "to find relevant passages."
-                    ),
-                }
+                retrieval_method = "Similarity Search"
 
-                st.info(retrieval_descriptions[retrieval_method])
+                if rag_mode == "Traditional RAG":
+                    retrieval_method = st.radio(
+                        "Retrieval Method",
+                        ["Similarity Search", "MMR", "Hybrid Search"],
+                        horizontal=False,
+                    )
+
+                    retrieval_descriptions = {
+                        "Similarity Search": (
+                            "Finds passages that are semantically similar "
+                            "to your question."
+                        ),
+                        "MMR": (
+                            "Balances relevance and diversity to reduce "
+                            "redundant retrieved passages."
+                        ),
+                        "Hybrid Search": (
+                            "Combines semantic and keyword-based retrieval "
+                            "to find relevant passages."
+                        ),
+                    }
+
+                    st.info(retrieval_descriptions[retrieval_method])
+
+                else:
+                    st.info(
+                        "**Automatic Retrieval Selection**\n\n"
+                        "The AI agent automatically selects the most "
+                        "appropriate retrieval tool based on your "
+                        "research question."
+                    )
+                answer_length = st.radio(
+                    "Answer Length",
+                    ["Concise", "Detailed"],
+                    horizontal=True,
+                )
+                if answer_length == "Concise":
+                    st.caption("Short, direct answers with PDF citations.")
+                else:
+                    st.caption("Comprehensive explanations with PDF citations.")
 
                 generate_clicked = st.button(
                     "Generate Answer",
@@ -226,14 +254,16 @@ if uploaded_file is not None:
                     include=[],
                 )["ids"]:
                     question_feedback.warning(
-                        "Please process the research paper before "
-                        "generating an answer."
+                        "Please process the research paper before generating an answer."
                     )
 
                 else:
-                    with question_col, st.spinner(
-                        "Retrieving relevant passages from your research paper..."
-                        ):
+                    with (
+                        question_col,
+                        st.spinner(
+                            "Retrieving relevant passages from your research paper..."
+                        ),
+                    ):
                         retrieval_start = time.perf_counter()
                         vector_store = create_vector_store()
                         queries = split_question_into_queries(question)
@@ -241,12 +271,21 @@ if uploaded_file is not None:
                         results = []
                         seen_chunks = set()
                         query_results = []
+                        selected_tools = []
 
                         # Retrieve up to 4 passages per query.
                         k_per_query = 4
 
                         for query in queries:
-                            if retrieval_method == "Similarity Search":
+                            if rag_mode == "Agentic RAG":
+                                agent_result = run_research_agent(
+                                    vector_store,
+                                    source_id,
+                                    query,
+                                )
+                                retrieved = agent_result["documents"]
+                                selected_tools.extend(agent_result["selected_tools"])
+                            elif retrieval_method == "Similarity Search":
                                 retrieved = search_similar_chunks(
                                     vector_store, query, source_id, k=k_per_query
                                 )
@@ -254,6 +293,7 @@ if uploaded_file is not None:
                                 retrieved = search_mmr_chunks(
                                     vector_store, query, source_id, k=k_per_query
                                 )
+
                             else:
                                 retrieved = search_hybrid_chunks(
                                     vector_store, query, source_id, k=k_per_query
@@ -309,18 +349,46 @@ if uploaded_file is not None:
                             result.metadata["page"] for result in context_results
                         }
 
-                        with question_col, st.spinner(
-                            "Generating an answer using retrieved evidence. "
-                            "This may take a few minutes for complex questions..."
-                            ):
+                        with (
+                            question_col,
+                            st.spinner(
+                                "Generating an answer using retrieved evidence. "
+                                "This may take a few minutes for complex questions..."
+                            ),
+                        ):
                             start_time = time.perf_counter()
 
-                            answer = generate_answer(question, context, valid_pages)
+                            if answer_length == "Concise":
+                                generation_question = (
+                                    f"{question}\n\n"
+                                    "Provide a concise, direct answer with PDF page citations. "
+                                    "Avoid unnecessary explanations and repetition."
+                                )
+                            else:
+                                generation_question = question
+
+                            answer = generate_answer(generation_question, context, valid_pages)
 
                             generation_time = time.perf_counter() - start_time
 
                         st.divider()
                         st.subheader("📊 Research Results")
+                        st.caption(f"RAG Mode: {rag_mode}")
+                        if rag_mode == "Agentic RAG":
+                            tools_name = {
+                                "similarity_search": "Similarity Search",
+                                "mmr_search": "MMR",
+                                "hybrid_search": "Hybrid Search",
+                            }
+
+                            selected_tools_names = [
+                                tools_name.get(tool, tool)
+                                for tool in dict.fromkeys(selected_tools)
+                            ]
+                            st.info(
+                                "**Agent-selected retrieval tools:** "
+                                + ", ".join(selected_tools_names)
+                            )
 
                         with st.container(
                             border=True,
@@ -355,7 +423,9 @@ if uploaded_file is not None:
                         metric1, metric2, metric3 = st.columns(3)
 
                         metric1.metric(
-                            "⚡ Retrieval Time",
+                            "🤖 Agent + Retrieval Time"
+                            if rag_mode == "Agentic RAG"
+                            else "⚡ Retrieval Time",
                             f"{retrieval_time:.2f} s",
                         )
 
