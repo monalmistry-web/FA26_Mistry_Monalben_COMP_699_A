@@ -1,3 +1,5 @@
+import os
+
 from httpx import ConnectError, TimeoutException
 from langchain.agents import create_agent
 from langchain_core.messages import ToolMessage
@@ -15,6 +17,10 @@ def create_research_agent(vector_store, source_id):
         temperature=0,
         num_ctx=16384,
         reasoning=False,
+        base_url=os.getenv(
+            "OLLAMA_BASE_URL",
+            "http://127.0.0.1:11434",
+        ),
     )
 
     tools = create_retrieval_tools(vector_store, source_id)

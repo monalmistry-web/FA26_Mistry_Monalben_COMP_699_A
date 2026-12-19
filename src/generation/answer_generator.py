@@ -1,3 +1,4 @@
+import os
 import re
 
 from httpx import ConnectError, TimeoutException
@@ -58,6 +59,10 @@ def generate_answer(question, context, valid_pages=None):
         temperature=0,
         num_ctx=16384,
         reasoning=False,
+        base_url=os.getenv(
+            "OLLAMA_BASE_URL",
+            "http://127.0.0.1:11434",
+        ),
     )
 
     allowed_pages = (
