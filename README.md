@@ -297,3 +297,23 @@ FA26_Mistry_Monalben_COMP_699_A/
 
 - GitHub: https://github.com/monalmistry-web
 - LinkedIn: https://www.linkedin.com/in/monalmistry/
+
+## Application Screenshots
+
+### 1. Main Application
+![Main Application](docs/screenshots/main-application.png)
+
+### 2. Traditional RAG Configuration
+![Traditional RAG Configuration](docs/screenshots/traditional-rag-configuration.png)
+
+### 3. Traditional RAG Generated Answer
+![Traditional RAG Answer](docs/screenshots/traditional-rag-answer.png)
+
+### 4. Agentic RAG Configuration
+![Agentic RAG Configuration](docs/screenshots/agentic-rag-configuration.png)
+
+### 5. Agentic RAG Generated Answer
+![Agentic RAG Answer](docs/screenshots/agentic-rag-answer.png)
+
+### 6. FastAPI Swagger UI
+![FastAPI Swagger UI](docs/screenshots/fastapi-swagger-ui.png)
