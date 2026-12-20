@@ -23,7 +23,11 @@ data/chroma/
 .pytest_cache/
 .coverage
 htmlcov/
+.ruff_cache/
 
 # Editor and operating system files
 .DS_Store
 .vscode/
+
+# Ignore uploaded PDF files
+data/uploads/

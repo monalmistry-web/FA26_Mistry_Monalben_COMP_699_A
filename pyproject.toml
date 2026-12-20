@@ -3,13 +3,17 @@ name = "fa26-mistry-monalben-comp-699-a"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "fastapi>=0.168.2",
     "langchain>=1.4.5",
     "langchain-chroma>=1.1.0",
     "langchain-ollama>=1.1.0",
     "langchain-text-splitters",
     "pypdf>=6.20.1",
+    "python-multipart>=0.0.32",
     "rank-bm25>=0.2.2",
+    "requests>=2.34.2",
     "streamlit>=1.65.0",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
